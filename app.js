@@ -76,7 +76,7 @@ const ROOMS=[
  readTitle:'Time Master Certificate',read:['You travelled from daily routines to future promises. You can now ask the magic question: “What time meaning do I need?”','Choose the form for the meaning, not only for the word “future”. Well done, Time Master!']}
 ];
 
-const state={mode:'start',room:0,unlocked:0,done:new Set(),objectDone:new Set(),quizDone:new Set(),guided:false,paused:false,moving:false,joy:{x:0,y:0,mag:0},playerPos:new THREE.Vector3(),angle:0};
+const state={mode:'start',room:0,unlocked:0,done:new Set(),readDone:new Set(),objectDone:new Set(),quizDone:new Set(),guided:false,paused:false,moving:false,joy:{x:0,y:0,mag:0},playerPos:new THREE.Vector3(),angle:0};
 const canvas=$('scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;renderer.shadowMap.autoUpdate=true;
@@ -226,7 +226,7 @@ function addDoor(g,i,side){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.09,12,48),new THREE.MeshStandardMaterial({color:0xfbbf24,emissive:0xf59e0b,emissiveIntensity:.7,metalness:.5,roughness:.25}));
  ring.position.set(0,2.05,.22);frame.add(ring);animated.push({obj:ring,fn:t=>ring.rotation.z=t*.7});
  const lab=labelSprite(side==='east'?(i<8?`Room ${i+2}`:'Finish'):(i>0?`Room ${i}`:'Start'),side==='east'?(i<8?ROOMS[i+1].badge:'Time Master!'):'back');
- lab.position.set(0,4.85,.35);lab.scale.set(3.7,1.08,1);frame.add(lab);
+ lab.position.set(0,4.85,.35);lab.scale.set(3.7,1.08,1);lab.userData={labelKind:'door',room:i,side};frame.add(lab);
  const d={room:i,side,portal,mat:portalMat,worldX:g.position.x+x,z:0};doors.push(d);return d;
 }
 function addRealism(g,i,R){
@@ -267,7 +267,7 @@ function buildRoom(i){
  box(g,.35,5.6,ROOM_D,wallMat,-ROOM_W/2,2.8,0);box(g,.35,5.6,ROOM_D,wallMat,ROOM_W/2,2.8,0);
  box(g,ROOM_W,.28,.5,0x6b4a2f,0,5.45,-ROOM_D/2+.25);box(g,ROOM_W,.28,.5,0x6b4a2f,0,5.45,ROOM_D/2-.25);
  const rug=cyl(g,2.5,2.5,.05,R.accent,0,.035,0,48);rug.material.transparent=true;rug.material.opacity=.32;
- const title=labelSprite(`${i+1}. ${R.title}`,R.sub);title.position.set(0,4.65,-ROOM_D/2+.75);g.add(title);
+ const title=labelSprite(`${i+1}. ${R.title}`,R.sub);title.position.set(0,4.65,-ROOM_D/2+.75);title.userData={labelKind:'title',room:i};g.add(title);
  windowUnit(g,-6.8,3.15,-ROOM_D/2+.25);windowUnit(g,6.8,3.15,-ROOM_D/2+.25);
  // ceiling beams + lamps
  // open ceiling for clear school-browser view
@@ -329,10 +329,10 @@ function buildRoom(i){
  ring.rotation.x=Math.PI/2;ring.position.copy(targetPos).y=.09;g.add(ring);
  const disc=cyl(g,.88,.88,.035,R.accent,targetPos.x,.025,targetPos.z,48);disc.material.transparent=true;disc.material.opacity=.28;
  animated.push({obj:ring,fn:t=>{const s=1+Math.sin(t*3+i)*.07;ring.scale.set(s,s,1)}});
- const ol=labelSprite(R.object,'drag me →');ol.position.set(-5.8,2.0,-3.6);ol.scale.set(2.7,.79,1);g.add(ol);
+ const ol=labelSprite('🎯 '+R.object,'drag me → glowing ring');ol.position.set(-5.8,2.0,-3.6);ol.scale.set(2.7,.79,1);ol.userData={labelKind:'object',room:i};g.add(ol);obj.userData.label=ol;
  targets.push({room:i,pos:new THREE.Vector3(g.position.x+targetPos.x,0,targetPos.z),ring});
  // reading sign
- const sign=labelSprite('📖 Read','click / Learn');sign.position.set(-7.6,2.35,-4.9);sign.scale.set(2.5,.73,1);sign.userData={readSign:true,room:i};g.add(sign);
+ const sign=labelSprite('📖 Read','click / Learn');sign.position.set(-7.6,2.35,-4.9);sign.scale.set(2.5,.73,1);sign.userData={readSign:true,room:i,labelKind:'read'};g.add(sign);
  return g;
 }
 ROOMS.forEach((_,i)=>buildRoom(i));
@@ -355,15 +355,126 @@ function makePlayer(){
  playerParts={armL,armR};return g;
 }
 player=makePlayer();player.scale.setScalar(1.28);
+// One unmistakable beacon always marks the current objective (object, then door).
+const beacon=new THREE.Group();scene.add(beacon);
+const beaconBeam=new THREE.Mesh(new THREE.CylinderGeometry(.34,.62,5.4,24,1,true),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false}));
+beaconBeam.position.y=2.7;beacon.add(beaconBeam);
+const beaconArrow=cone(beacon,.34,.78,0xffb703,0,2.65,0);beaconArrow.rotation.x=Math.PI;
+beaconArrow.material=new THREE.MeshStandardMaterial({color:0xffb703,emissive:0xf59e0b,emissiveIntensity:1.15,roughness:.25});
+const beaconRing=new THREE.Mesh(new THREE.TorusGeometry(1.05,.09,12,48),new THREE.MeshStandardMaterial({color:0xffb703,emissive:0xf59e0b,emissiveIntensity:1.2,roughness:.25}));
+beaconRing.rotation.x=Math.PI/2;beaconRing.position.y=.12;beacon.add(beaconRing);
+const beaconLight=new THREE.PointLight(0xffd166,18,9,1.8);beaconLight.position.y=2.2;beacon.add(beaconLight);
 
+function currentStep(i=state.room){
+ if(state.done.has(i))return 'next';
+ if(!state.readDone.has(i)&&!state.objectDone.has(i)&&!state.quizDone.has(i))return 'rule';
+ if(!state.objectDone.has(i))return 'object';
+ if(!state.quizDone.has(i))return 'question';
+ return 'next';
+}
+function objectName(i=state.room){return ROOMS[i].object.toLowerCase()}
+function setStepUI(id,done,current){
+ const el=$(id);el.classList.toggle('done',done);el.classList.toggle('current',current&&!done);
+ el.querySelector('.step-num').textContent=done?'✓':id==='stepRule'?'1':id==='stepObject'?'2':'3';
+}
+function showBigAction(text,fn){
+ const b=$('bigAction');if(!text){b.classList.add('hidden');b.onclick=null;return}
+ b.textContent=text;b.classList.remove('hidden');b.onclick=fn;
+}
+function updateMissionUI(){
+ const i=state.room,R=ROOMS[i],step=currentStep(i);
+ const read=state.readDone.has(i)||state.objectDone.has(i)||state.quizDone.has(i);
+ setStepUI('stepRule',read,step==='rule');
+ setStepUI('stepObject',state.objectDone.has(i),step==='object');
+ setStepUI('stepQuestion',state.quizDone.has(i),step==='question');
+ $('btnRule').className='action-main '+(read?'done':step==='rule'?'current':'');
+ $('btnRule').textContent=read?'📖 Rule ✓':'📖 Rule';
+ $('btnObject').className='action-main '+(state.objectDone.has(i)?'done':step==='object'?'current':'');
+ $('btnObject').textContent=state.objectDone.has(i)?'🎯 Object ✓':'🎯 Object';
+ $('btnQuestion').className='action-main question '+(state.quizDone.has(i)?'done':step==='question'?'current':'');
+ $('btnQuestion').textContent=state.quizDone.has(i)?'❓ Question ✓':'❓ Question';
+ $('btnPrevRoom').disabled=i===0;
+ $('btnNextRoom').disabled=!(i<8&&isUnlocked(i+1));
+ $('btnNextRoom').textContent=i<8?`Next room →`:'Finish ✓';
+ $('pNextRoom').classList.toggle('hidden',!state.done.has(i));
+ $('pNextRoom').textContent=i<8?'Go to next room →':'Finish ✓ Time Master!';
+ const prompt=$('prompt');
+ if(state.mode==='play'){
+  prompt.classList.remove('hidden');
+  prompt.textContent=
+   step==='rule'?'👉 Step 1: tap 📖 Rule':
+   step==='object'?`👉 Step 2: go to the glowing ${objectName(i)} and drag it to the ring`:
+   step==='question'?'👉 Step 3: tap ❓ Question':
+   i<8?'🎉 Room complete! Tap “Go to next room →”':'🏆 All rooms complete!';
+ }
+ if(state.mode!=='play')showBigAction(null);
+ else if(step==='question'&&$('panel').classList.contains('hidden'))showBigAction('❓ Now answer the question',()=>openQuestion());
+ else if(step==='next'&&i<8)showBigAction('Go to next room →',()=>goNextRoom());
+ else showBigAction(null);
+ updateBeaconAndLabels();
+}
+function updateBeaconAndLabels(){
+ const i=state.room,step=currentStep(i);
+ let pos=null;
+ if(state.mode==='play'&&step==='object'){
+  const wp=new THREE.Vector3();draggables[i].getWorldPosition(wp);pos=wp;
+ }else if(state.mode==='play'&&step==='next'&&i<8){
+  pos=new THREE.Vector3(roomCenter(i)+ROOM_W/2-.2,0,0);
+ }
+ beacon.visible=!!pos;
+ if(pos)beacon.position.set(pos.x,0,pos.z);
+ labelSprites.forEach(sp=>{
+  const kind=sp.userData.labelKind;
+  if(!kind){sp.visible=false;return} // remove decorative/extra labels
+  if(sp.userData.room!==i){sp.visible=false;return}
+  sp.visible=
+   (kind==='object'&&step==='object')||
+   (kind==='door'&&sp.userData.side==='east'&&step==='next');
+ });
+}
+function openPanelSection(sectionId){
+ updatePanel();$('panel').classList.remove('hidden');showBigAction(null);
+ requestAnimationFrame(()=>{const el=$(sectionId);el.scrollIntoView({block:'start',behavior:'smooth'})});setTimeout(()=>{const el=$(sectionId);el.scrollIntoView({block:'start'})},80);
+}
+function openRule(){state.readDone.add(state.room);openPanelSection('ruleSection');updateMissionUI()}
+function openQuestion(){openPanelSection('questionSection');updateMissionUI()}
+function goToObject(){
+ const i=state.room;
+ if(state.objectDone.has(i)){openQuestion();return}
+ state.readDone.add(i);$('panel').classList.add('hidden');
+ // Wide, centred view: BOTH the glowing object (left) and its ring (right) are visible.
+ player.position.set(roomCenter(i),0,3.1);state.playerPos.copy(player.position);
+ state.angle=Math.PI;player.rotation.y=state.angle;
+ camYaw=0;camPitch=.34;camDist=10;
+ camera.position.set(roomCenter(i),4.9,7);camera.lookAt(roomCenter(i),2.2,-1.5);
+ updateMissionUI();
+ toast(`🎯 Drag the glowing ${objectName(i)} to the glowing ring.`,4200);
+}
+function changeRoom(i,side='west'){
+ if(i<0||i>8)return;
+ const fade=$('roomFade');fade.classList.remove('hidden');
+ requestAnimationFrame(()=>fade.classList.add('show'));
+ setTimeout(()=>{
+  setPlayerInRoom(i,side);$('panel').classList.add('hidden');updateMissionUI();
+  toast(`Room ${i+1} of 9 · ${ROOMS[i].badge}. Step 1: tap 📖 Rule.`,4200);
+  fade.classList.remove('show');setTimeout(()=>fade.classList.add('hidden'),320);
+ },300);
+}
+function goNextRoom(){
+ const i=state.room;
+ if(i>=8){toast('🏆 Time Master! You completed all grammar rooms!');return}
+ if(!isUnlocked(i+1)){toast('🔒 First finish this room: 🎯 Object + ❓ Question.');return}
+ changeRoom(i+1,'west');
+}
+function goPrevRoom(){if(state.room>0)changeRoom(state.room-1,'east')}
 function toast(msg,ms=3200){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hidden'),ms);$('sr').textContent=msg}
 function roomCenter(i){return i*GAP}
-function setPlayerInRoom(i,side='west'){state.room=i;player.position.set(roomCenter(i)+(side==='west'?-7.6:7.6),0,0);state.playerPos.copy(player.position);state.angle=side==='west'?Math.PI/2:-Math.PI/2;player.rotation.y=state.angle;camYaw=.55;camPitch=.18;camera.position.set(player.position.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,1.55+Math.sin(camPitch)*camDist,player.position.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);camera.position.x=THREE.MathUtils.clamp(camera.position.x,roomCenter(i)-9.3,roomCenter(i)+9.3);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-7,7);camera.lookAt(player.position.x,2.85,player.position.z);updateHUD();updatePanel()}
+function setPlayerInRoom(i,side='west'){state.room=i;player.position.set(roomCenter(i)+(side==='west'?-7.6:7.6),0,0);state.playerPos.copy(player.position);state.angle=side==='west'?Math.PI/2:-Math.PI/2;player.rotation.y=state.angle;camYaw=.55;camPitch=.18;camDist=6.4;camera.position.set(player.position.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,1.55+Math.sin(camPitch)*camDist,player.position.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);camera.position.x=THREE.MathUtils.clamp(camera.position.x,roomCenter(i)-9.3,roomCenter(i)+9.3);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-7,7);camera.lookAt(player.position.x,2.85,player.position.z);updateHUD();updatePanel()}
 function isUnlocked(i){return i<=state.unlocked}
 function completeRoom(i){
  if(state.objectDone.has(i)&&state.quizDone.has(i)&&!state.done.has(i)){
   state.done.add(i);state.unlocked=Math.max(state.unlocked,Math.min(8,i+1));
-  toast(i<8?`🎉 Badge earned: ${ROOMS[i].badge}. Room ${i+2} is unlocked!`:'🏆 Time Master! You completed all grammar rooms!',5200);
+  state.readDone.add(i);toast(i<8?`🎉 Badge earned: ${ROOMS[i].badge}. Tap “Go to next room →”`:'🏆 Time Master! You completed all grammar rooms!',5200);
  }
  updateHUD();updatePanel();updateDoors();
 }
@@ -380,8 +491,7 @@ function updateHUD(){
  const map=$('map');map.innerHTML='';
  ROOMS.forEach((r,i)=>{const b=document.createElement('button');b.textContent=state.done.has(i)?'✓':i+1;b.title=`Room ${i+1}: ${r.badge}`;b.className=(i===state.room?'current ':'')+(state.done.has(i)?'done ':'')+(!isUnlocked(i)?'locked':'');
   b.onclick=()=>{if(isUnlocked(i)){setPlayerInRoom(i);toast(`Room ${i+1}: ${r.title}`)}else toast(`🔒 Complete Room ${i} first.`)};map.appendChild(b)});
- const p=$('prompt');
- if(state.mode==='play'){p.classList.remove('hidden');p.textContent=state.done.has(state.room)?'Door open → walk through the green portal.':`Mission: ${ROOMS[state.room].mission}`}
+ updateMissionUI();
 }
 function updatePanel(){
  const i=state.room,R=ROOMS[i];
@@ -394,27 +504,32 @@ function updatePanel(){
  $('pQuizQ').textContent=R.quiz.q;$('pFeedback').textContent=state.quizDone.has(i)?'✓ '+R.quiz.why:'';
  const opts=$('pQuizOpts');opts.innerHTML='';
  R.quiz.opts.forEach((o,k)=>{const b=document.createElement('button');b.textContent=o;if(state.quizDone.has(i)&&k===R.quiz.a)b.className='correct';
-  b.onclick=()=>{if(k===R.quiz.a){state.quizDone.add(i);b.className='correct';$('pFeedback').textContent='✓ Correct! '+R.quiz.why;completeRoom(i)}else{b.className='wrong';$('pFeedback').textContent='Not yet. Hint: '+R.hint}};opts.appendChild(b)});
+  b.onclick=()=>{if(k===R.quiz.a){state.quizDone.add(i);b.className='correct';$('pFeedback').textContent='✓ Correct! '+R.quiz.why+(state.objectDone.has(i)?'':' Now tap 🎯 Object.');completeRoom(i)}else{b.className='wrong';$('pFeedback').textContent='Not yet. Hint: '+R.hint}};opts.appendChild(b)});
 }
 function openReader(i=state.room){const R=ROOMS[i];$('readerTitle').textContent=R.readTitle;$('readerBody').innerHTML=R.read.map(p=>`<p>${p}</p>`).join('')+`<p><strong>Rule:</strong> ${R.rule}</p>`;$('reader').classList.remove('hidden')}
 function startPlay(guided=false){
  state.mode='play';state.guided=guided;state.paused=false;
- $('start').classList.add('hidden');$('path2d').classList.add('hidden');$('hud').classList.remove('hidden');$('joystick').classList.remove('hidden');
- $('guidedBar').classList.toggle('hidden',!guided);$('panel').classList.toggle('hidden',!guided);
+ $('start').classList.add('hidden');$('path2d').classList.add('hidden');$('hud').classList.remove('hidden');$('missionBar').classList.remove('hidden');$('actionDock').classList.remove('hidden');$('joystick').classList.remove('hidden');
+ $('guidedBar').classList.toggle('hidden',!guided);$('panel').classList.add('hidden');
  setPlayerInRoom(state.room);updateDoors();
- toast(guided?'Guided tour: read each room, solve the mission, then press Next.':'Explore freely with the joystick. Complete the mission to open the door.');
+ updateMissionUI();toast('👉 Step 1: tap 📖 Rule. Then 🎯 Object, then ❓ Question.',5600);
 }
-function goHome(){state.mode='start';state.guided=false;$('start').classList.remove('hidden');$('hud').classList.add('hidden');$('joystick').classList.add('hidden');$('guidedBar').classList.add('hidden');$('panel').classList.add('hidden');$('prompt').classList.add('hidden')}
+function goHome(){state.mode='start';state.guided=false;$('start').classList.remove('hidden');$('hud').classList.add('hidden');$('missionBar').classList.add('hidden');$('actionDock').classList.add('hidden');$('joystick').classList.add('hidden');$('guidedBar').classList.add('hidden');$('panel').classList.add('hidden');$('prompt').classList.add('hidden');showBigAction(null);updateBeaconAndLabels()}
 $('btnExplore').onclick=()=>startPlay(false);
 $('btnGuided').onclick=()=>startPlay(true);
 $('btnHome').onclick=goHome;
-$('btnPanel').onclick=()=>{$('panel').classList.toggle('hidden');updatePanel()};
-$('panelClose').onclick=()=>$('panel').classList.add('hidden');
+$('btnRule').onclick=openRule;
+$('btnObject').onclick=goToObject;
+$('btnQuestion').onclick=openQuestion;
+$('btnPrevRoom').onclick=goPrevRoom;
+$('btnNextRoom').onclick=goNextRoom;
+$('pNextRoom').onclick=()=>{$('panel').classList.add('hidden');goNextRoom()};
+$('panelClose').onclick=()=>{$('panel').classList.add('hidden');updateMissionUI()};
 $('btnHint').onclick=()=>toast('💡 '+ROOMS[state.room].hint,5200);
 $('pRead').onclick=()=>openReader();
 $('readerClose').onclick=()=>$('reader').classList.add('hidden');
-$('gPrev').onclick=()=>{if(state.room>0)setPlayerInRoom(state.room-1,'east')};
-$('gNext').onclick=()=>{if(state.room<8){if(isUnlocked(state.room+1))setPlayerInRoom(state.room+1);else toast('🔒 Complete this room mission first: object + quiz.')}};
+$('gPrev').onclick=goPrevRoom;
+$('gNext').onclick=goNextRoom;
 $('gPause').onclick=e=>{state.paused=!state.paused;e.target.textContent=state.paused?'Resume':'Pause'};
 $('gExit').onclick=()=>{state.guided=false;$('guidedBar').classList.add('hidden');toast('Free exploration')};
 
@@ -465,9 +580,9 @@ canvas.addEventListener('pointermove',e=>{
  else if(camDrag&&e.pointerId===camDrag.id){camYaw-=(e.clientX-camDrag.x)*.006;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-camDrag.y)*.004,.12,1.05);camDrag.x=e.clientX;camDrag.y=e.clientY}});
 function endPointer(e){
  if(dragging){const i=dragging.userData.room,t=targets[i],wp=new THREE.Vector3();dragging.getWorldPosition(wp);
-  if(Math.hypot(wp.x-t.pos.x,wp.z-t.pos.z)<1.55){dragging.position.set(t.pos.x-roomCenter(i),0,t.pos.z);state.objectDone.add(i);toast(`✓ ${ROOMS[i].object} placed! Now answer the quiz.`);completeRoom(i)}
+  if(Math.hypot(wp.x-t.pos.x,wp.z-t.pos.z)<1.55){dragging.position.set(t.pos.x-roomCenter(i),0,t.pos.z);state.objectDone.add(i);state.readDone.add(i);toast(`✓ ${ROOMS[i].object} placed! Step 3: answer the question.`);completeRoom(i);if(!state.quizDone.has(i))openQuestion()}
   else{dragging.position.y=0;toast('Drag it to the glowing ring. Hint: '+ROOMS[i].hint)}
-  dragging=null;updatePanel()}
+  dragging=null;updatePanel();updateMissionUI()}
  camDrag=null;
 }
 canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
@@ -478,7 +593,7 @@ function tryDoors(){
  if(lx>8.55&&Math.abs(player.position.z)<1.35){
   if(state.room<8&&state.done.has(state.room)){setPlayerInRoom(state.room+1);toast(`Room ${state.room+1}: ${ROOMS[state.room].title} — ${ROOMS[state.room].badge}`)}
   else if(state.room===8){player.position.x=cx+8.4;toast('🏆 Time Master room complete!')}
-  else{player.position.x=cx+8.4;toast('🔒 Locked. Complete the object mission and quiz first.')}
+  else{player.position.x=cx+8.4;toast('🔒 Locked. First tap 🎯 Object, then ❓ Question.')}
  }
  if(lx<-8.55&&Math.abs(player.position.z)<1.35){
   if(state.room>0){setPlayerInRoom(state.room-1,'east');toast(`Back to Room ${state.room+1}: ${ROOMS[state.room].title}`)}
@@ -492,7 +607,7 @@ function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  animated.forEach((a,i)=>a.fn(t,i));
  roomGroups.forEach((g,i)=>{g.visible=Math.abs(i-state.room)<=1}); // realism without rendering all 9 rooms/lights at once
- labelSprites.forEach(sp=>{const wp=new THREE.Vector3();sp.getWorldPosition(wp);const roomOf=Math.round(wp.x/GAP);sp.visible=state.mode==='play'&&roomOf===state.room&&Math.hypot(wp.x-player.position.x,wp.z-player.position.z)<7.5;});
+ updateBeaconAndLabels();
  let ix=state.joy.x,iz=state.joy.y,mag=state.joy.mag;
  if(keys.w||keys.a||keys.s||keys.d){ix=(keys.d?1:0)-(keys.a?1:0);iz=(keys.s?1:0)-(keys.w?1:0);const l=Math.hypot(ix,iz)||1;ix/=l;iz/=l;mag=1}
  state.moving=state.mode==='play'&&!state.paused&&mag>.05&&!dragging;
@@ -522,6 +637,7 @@ function animate(){
  desired.x=THREE.MathUtils.clamp(desired.x,cx-9.3,cx+9.3);desired.z=THREE.MathUtils.clamp(desired.z,-7,7);desired.y=THREE.MathUtils.clamp(desired.y,1.8,5.2);
  camera.position.lerp(desired,state.mode==='play'?.12:1);camera.lookAt(target);
  sun.position.set(player.position.x+8,14,6);sun.target.position.copy(player.position);
+ if(beacon.visible){const t=performance.now()/1000;beaconArrow.position.y=2.65+Math.sin(t*3.2)*.18;beaconArrow.rotation.y=t*1.6;const bs=1+Math.sin(t*3.2)*.1;beaconRing.scale.set(bs,bs,1);beaconBeam.material.opacity=.27+Math.sin(t*3.2)*.09}
  renderer.render(scene,camera);
 }
 // initial view + deep links
@@ -530,5 +646,5 @@ const params=new URLSearchParams(location.search);
 if(params.get('mode')==='2d')open2d();
 else if(params.get('mode')==='guided')startPlay(true);
 else if(params.get('mode')==='free'){const r=THREE.MathUtils.clamp(parseInt(params.get('room')||'1')-1,0,8);state.unlocked=Math.max(state.unlocked,r);state.room=r;startPlay(false)}
-window.__game={state,ROOMS,setPlayerInRoom,startPlay,completeRoom,camera,draggables,targets,player:()=>({x:player.position.x,z:player.position.z,room:state.room,moving:state.moving})};
+window.__game={state,ROOMS,setPlayerInRoom,startPlay,completeRoom,openRule,openQuestion,goToObject,goNextRoom,currentStep,camera,draggables,targets,player:()=>({x:player.position.x,z:player.position.z,room:state.room,moving:state.moving})};
 animate();

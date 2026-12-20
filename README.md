@@ -19,9 +19,10 @@ Ogni stanza contiene scenografia 3D, personaggi, testo da leggere, regola sempli
 ## Come si gioca
 
 - **Joystick virtuale** in basso a sinistra per muoversi (touch o mouse); niente frecce touch.
+- Segui sempre la **barra dei 3 passi** in alto: **1 📖 Read the rule → 2 🎯 Move the object → 3 ❓ Answer the question**. Il passo corrente è giallo, quelli finiti hanno ✓.
+- Usa i **pulsanti grandi** in basso a destra: **📖 Rule** apre la regola, **🎯 Object** ti porta all'oggetto luminoso con freccia/fascio di luce, **❓ Question** apre subito la domanda in qualsiasi momento. Non devi cercare le domande nella stanza.
+- Dopo l'oggetto si apre automaticamente la domanda; dopo la risposta corretta compare il grande pulsante **Go to next room →**. Ci sono anche **← Prev room**, **Next room →** e **💡 Hint** sempre visibili.
 - Trascina sullo schermo per ruotare la camera; rotella per zoom.
-- Trascina l'oggetto luminoso nell'anello colorato.
-- Pulsante **Learn** per regola, esempi e quiz; cartello **Read** in scena per il testo B1.
 - **Guided tour**: percorso guidato stanza per stanza.
 - **2D accessible path**: stesse stanze, letture, missioni oggetto e quiz in schede accessibili da tastiera/screen reader.
 

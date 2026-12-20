@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Time Travel Grammar Rooms</title>
 <meta name="description" content="Explore English verb tenses in a 3D time-travel escape room for B1 learners.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E⏰%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="app.css">
 <script type="importmap">{"imports":{"three":"./assets/lib/three.module.js"}}</script>
 </head>
@@ -21,14 +22,33 @@
       <button id="btnGuided">Guided tour</button>
       <button id="btn2d">2D accessible path</button>
     </div>
-    <p class="help">Move with the <strong>joystick</strong> (bottom left). Drag the screen to look around. Drag glowing objects to their rings.</p>
+    <div class="howto" aria-label="How to play in three steps">
+      <div><strong>1 📖</strong><span>Read the rule<br><small>Leggi la regola</small></span></div><b>→</b>
+      <div><strong>2 🎯</strong><span>Move the object<br><small>Sposta l’oggetto luminoso</small></span></div><b>→</b>
+      <div><strong>3 ❓</strong><span>Answer the question<br><small>Rispondi alla domanda</small></span></div>
+    </div>
+    <p class="help">Use the big buttons on the screen. You do <strong>not</strong> need to search for the questions.<br>Usa i pulsanti grandi: non devi cercare le domande nella stanza.</p>
   </div>
 </section>
 <header id="hud" class="hidden">
   <div class="hud-left"><strong id="roomTitle">Room 1</strong><span id="roomSub">Present Simple</span></div>
   <div id="map" aria-label="Room map"></div>
-  <div class="hud-right"><span id="progress">Badges 0/9</span><button id="btnPanel">📖 Learn</button><button id="btnHint">💡 Hint</button><button id="btnHome">Home</button></div>
+  <div class="hud-right"><span id="progress">Badges 0/9</span><button id="btnHome">Home</button></div>
 </header>
+<section id="missionBar" class="hidden" aria-label="Your three steps in this room">
+  <div class="step" id="stepRule"><span class="step-num">1</span><span>📖 Read the rule</span></div><span class="step-arrow">→</span>
+  <div class="step" id="stepObject"><span class="step-num">2</span><span>🎯 Move the object</span></div><span class="step-arrow">→</span>
+  <div class="step" id="stepQuestion"><span class="step-num">3</span><span>❓ Answer the question</span></div>
+</section>
+<nav id="actionDock" class="hidden" aria-label="Room actions">
+  <button id="btnRule" class="action-main">📖 Rule</button>
+  <button id="btnObject" class="action-main">🎯 Object</button>
+  <button id="btnQuestion" class="action-main question">❓ Question</button>
+  <button id="btnHint">💡 Hint</button>
+  <div class="room-nav"><button id="btnPrevRoom">← Prev room</button><button id="btnNextRoom">Next room →</button></div>
+</nav>
+<button id="bigAction" class="hidden"></button>
+<div id="roomFade" class="hidden" aria-hidden="true"></div>
 <div id="prompt" class="hidden" role="status" aria-live="polite"></div>
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 <div id="joystick" class="hidden" tabindex="0" role="application" aria-label="Movement joystick. Drag in any direction to walk; release to stop.">
@@ -41,13 +61,13 @@
   <button id="panelClose" aria-label="Close panel">×</button>
   <p id="pEyebrow" class="eyebrow"></p><h2 id="pTitle"></h2>
   <div id="pTimeline" class="timeline" aria-label="Timeline"></div>
-  <p id="pRule" class="rule"></p>
+  <section id="ruleSection"><h3 class="panel-step">1 📖 Read the rule</h3><p id="pRule" class="rule"></p></section>
   <h3>Examples</h3><ul id="pExamples"></ul>
   <h3>Signal words</h3><p id="pSignals" class="chips"></p>
   <div class="mistake"><strong>Watch out!</strong><span id="pMistake"></span></div>
-  <div class="mission"><strong>🔐 Door mission</strong><p id="pMission"></p><p id="pMissionState"></p></div>
-  <h3>Mini-quiz</h3><p id="pQuizQ"></p><div id="pQuizOpts" class="quiz"></div>
-  <p id="pFeedback" aria-live="polite"></p>
+  <section id="objectSection"><div class="mission"><strong>2 🎯 Move the object</strong><p id="pMission"></p><p id="pMissionState"></p></div>
+  </section><section id="questionSection"><h3 class="panel-step">3 ❓ Answer the question</h3><p id="pQuizQ"></p><div id="pQuizOpts" class="quiz"></div>
+  <p id="pFeedback" aria-live="polite"></p><button id="pNextRoom" class="primary wide hidden">Go to next room →</button></section>
   <button id="pRead" class="primary wide">Read the room text</button>
 </aside>
 <section id="reader" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="readerTitle">

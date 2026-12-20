@@ -43,4 +43,7 @@ Poi apri `http://localhost:8000`. In alternativa, pubblica la cartella su GitHub
 - Livello B1, esempi chiari, piccole note in italiano solo dove aiutano la regola.
 - Confronti espliciti: Present Simple vs Continuous, Past Simple vs Present Perfect, quattro forme future distinte per significato.
 - Nessun audio: i testi sono pensati anche per lettura ad alta voce in classe.
-- Personaggi e scenari sono 3D stilizzati ma dettagliati (materiali, luci, ombre, oggetti di scena), ottimizzati per browser scolastici.
+- Personaggi e scenari sono 3D stilizzati ma dettagliati, ottimizzati per browser scolastici.
+- **Realismo visivo**: pavimenti e pareti con texture procedurali diverse per stanza (legno, pietra, piastrelle, marmo, carta da parati, mattoni), battiscopa, cornici e pannelli alle pareti, finestre con tende e vista esterna, travi, lampade a sospensione e da terra, tappeti, quadri, librerie, sedie, piante e oggetti quotidiani a tema (casse di frutta, binari, bancone café, colonne museo, valigie).
+- Personaggi con volti, capelli, abiti con dettagli, mani e scarpe più curati; oggetti enigma riconoscibili e dettagliati (sveglia con tacche e lancette, cestino intrecciato con frutta, chiave antica con gemma, passaporto, biglietto, agenda a spirale, valigia con ruote ed etichetta, telefono con tastierino, cristallo su base di marmo).
+- Luce calda/fredda variabile per stanza, ombre morbide e riflessi leggeri su marmo, vetro e metalli; resta un 3D da browser scolastico, non fotorealismo.

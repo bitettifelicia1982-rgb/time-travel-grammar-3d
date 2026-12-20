@@ -109,3 +109,16 @@ button.wide{width:100%;margin-top:.8rem}
  #missionBar .step{flex:1;justify-content:center;text-align:center;font-size:.66rem;line-height:1.15;white-space:normal}
  #toast{top:142px}
 }
+
+/* A spasso nel tempo: timeline map + transient era title */
+#map{position:relative;gap:.42rem;padding:.28rem .5rem;background:rgba(8,12,35,.42);border-radius:999px}
+#map:before{content:"";position:absolute;left:22px;right:22px;top:50%;height:4px;transform:translateY(-50%);border-radius:99px;background:linear-gradient(90deg,#fbbf24,#22c55e,#b45309,#7c3aed,#0284c7,#db2777,#ea580c,#9333ea,#f59e0b);opacity:.85}
+#map button{position:relative;z-index:1;width:42px;height:42px;font-size:1.12rem;border:2px solid rgba(255,255,255,.9)}
+#map button.current{transform:scale(1.14);box-shadow:0 0 0 4px rgba(255,183,3,.45),0 8px 20px rgba(0,0,0,.35)}
+#eraTitle{position:fixed;left:50%;top:18%;transform:translate(-50%,-12px);z-index:33;display:flex;align-items:center;gap:1rem;padding:1rem 1.5rem;border-radius:28px;color:#fff;background:linear-gradient(135deg,rgba(36,18,77,.88),rgba(37,99,235,.78));border:2px solid rgba(255,255,255,.65);box-shadow:0 24px 70px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s ease;text-align:left;max-width:92vw}
+#eraTitle.show{opacity:1;transform:translate(-50%,0)}
+#eraIcon{font-size:3.2rem;filter:drop-shadow(0 5px 10px rgba(0,0,0,.35))}
+#eraTitle strong{display:block;font-family:Georgia,serif;font-size:clamp(1.7rem,5vw,3.2rem);line-height:1}
+#eraTitle small{display:block;margin-top:.35rem;font-size:clamp(.9rem,2.5vw,1.15rem);font-weight:750;color:#fde68a}
+.start-card{background:linear-gradient(160deg,rgba(255,251,235,.97),rgba(224,242,254,.96))}
+@media(max-width:700px){#map button{width:34px;height:34px;font-size:.95rem}#eraTitle{top:21%;padding:.75rem 1rem}#eraIcon{font-size:2.3rem}}

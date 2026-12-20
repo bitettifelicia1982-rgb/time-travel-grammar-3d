@@ -76,15 +76,28 @@ const ROOMS=[
  readTitle:'Time Master Certificate',read:['You travelled from daily routines to future promises. You can now ask the magic question: “What time meaning do I need?”','Choose the form for the meaning, not only for the word “future”. Well done, Time Master!']}
 ];
 
+const ERAS=[
+{icon:'🌅',title:'Morning Village',place:'Present Simple · routines every day',sky:0x9fd8ff,fog:0xcfeaff,sun:0xffe3a3,sunI:2.6,ground:0x77b255,path:0xcbb58d},
+{icon:'🛒',title:'Busy Market — Now!',place:'Present Continuous · happening now',sky:0x8ed0ff,fog:0xd8f3dc,sun:0xfff3c4,sunI:2.8,ground:0x8fbf6f,path:0xb8a888},
+{icon:'🏛️',title:'Ancient Rome',place:'Past Simple · finished yesterday',sky:0xf2b879,fog:0xe8c39a,sun:0xffb36b,sunI:2.35,ground:0xb59a68,path:0xd6c39a},
+{icon:'🌉',title:'Bridge of Memories',place:'Present Perfect · past → result now',sky:0xa5b4fc,fog:0xdbeafe,sun:0xfff1c2,sunI:2.45,ground:0x6fa287,path:0x9db4c8},
+{icon:'🚆',title:'Timetable Station',place:'Future timetable · Present Simple',sky:0x93c5fd,fog:0xdbeafe,sun:0xffffff,sunI:2.55,ground:0x7d8b7a,path:0x8b95a5},
+{icon:'☕',title:'Café of Arrangements',place:'Present Continuous · fixed plans',sky:0xfbcfe8,fog:0xfde68a,sun:0xffdf9e,sunI:2.35,ground:0x86a860,path:0xc4a484},
+{icon:'✈️',title:'Airport of Plans',place:'Be going to · plans & evidence',sky:0x7dd3fc,fog:0xcbd5e1,sun:0xfff7cc,sunI:2.65,ground:0x8aa06b,path:0x9aa3ad},
+{icon:'🔮',title:'Future City of Promises',place:'Will · decisions, offers, promises',sky:0x312e81,fog:0x4c1d95,sun:0xc4b5fd,sunI:1.75,ground:0x334155,path:0x475569},
+{icon:'🔭',title:'Time Observatory',place:'Finale · choose by meaning',sky:0x111936,fog:0x312e81,sun:0xbfdbfe,sunI:1.55,ground:0x273449,path:0x5b4a7a}
+];
+ROOMS.forEach((R,i)=>{R.icon=ERAS[i].icon;R.title=ERAS[i].title;R.sub=ERAS[i].place;R.era=ERAS[i]});
+
 const state={mode:'start',room:0,unlocked:0,done:new Set(),readDone:new Set(),objectDone:new Set(),quizDone:new Set(),guided:false,paused:false,moving:false,joy:{x:0,y:0,mag:0},playerPos:new THREE.Vector3(),angle:0};
 const canvas=$('scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;renderer.shadowMap.autoUpdate=true;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x111936);scene.fog=new THREE.Fog(0x111936,28,70);
+const scene=new THREE.Scene();scene.background=new THREE.Color(ERAS[0].sky);scene.fog=new THREE.Fog(0xcfeaff,30,86);
 const camera=new THREE.PerspectiveCamera(55,1,.1,120);
-scene.add(new THREE.HemisphereLight(0xfff4e0,0x334155,1.25));const fill=new THREE.DirectionalLight(0xbfdbfe,.55);fill.position.set(-8,10,-8);scene.add(fill);
+const hemi=new THREE.HemisphereLight(0xfff4e0,0x334155,1.25);scene.add(hemi);const fill=new THREE.DirectionalLight(0xbfdbfe,.55);fill.position.set(-8,10,-8);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xfff2d5,2.4);sun.position.set(8,14,6);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.camera.near=1;sun.shadow.camera.far=45;sun.shadow.bias=-0.0004;sun.shadow.normalBias=.025;scene.add(sun.target);scene.add(sun);
-const ROOM_W=20,ROOM_D=15,GAP=24;
+const ROOM_W=20,ROOM_D=18,GAP=22;
 const roomGroups=[],doors=[],draggables=[],targets=[],colliders=[],animated=[];
 let player,playerParts={},camYaw=.55,camPitch=.18,camDist=6.4;
 const keys={};
@@ -218,15 +231,21 @@ function makeObject(kind,accent){
 }
 
 function addDoor(g,i,side){
- const x=side==='east'?ROOM_W/2-.18:-ROOM_W/2+.18;
- const frame=new THREE.Group();frame.position.set(x,0,0);frame.rotation.y=side==='east'?-Math.PI/2:Math.PI/2;g.add(frame);
- box(frame,2.5,4.4,.28,0x3b2a1e,0,2.2,-.08);
- const portalMat=new THREE.MeshStandardMaterial({color:0x7c3aed,emissive:0x7c3aed,emissiveIntensity:.55,roughness:.2,transparent:true,opacity:.9});
- const portal=box(frame,1.9,3.75,.14,portalMat,0,1.92,.08);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.09,12,48),new THREE.MeshStandardMaterial({color:0xfbbf24,emissive:0xf59e0b,emissiveIntensity:.7,metalness:.5,roughness:.25}));
- ring.position.set(0,2.05,.22);frame.add(ring);animated.push({obj:ring,fn:t=>ring.rotation.z=t*.7});
- const lab=labelSprite(side==='east'?(i<8?`Room ${i+2}`:'Finish'):(i>0?`Room ${i}`:'Start'),side==='east'?(i<8?ROOMS[i+1].badge:'Time Master!'):'back');
- lab.position.set(0,4.85,.35);lab.scale.set(3.7,1.08,1);lab.userData={labelKind:'door',room:i,side};frame.add(lab);
+ const x=side==='east'?ROOM_W/2+.55:-ROOM_W/2-.55;
+ const frame=new THREE.Group();frame.position.set(x,0,0);g.add(frame);
+ const accent=side==='east'&&i<8?ERAS[i+1].sky:ROOMS[i].accent;
+ [-2.05,2.05].forEach(z=>{cyl(frame,.23,.32,5.5,marbleMat,0,2.75,z,20);box(frame,1.05,.42,1.05,marbleMat,0,.21,z);box(frame,1.0,.34,1.0,brassMat,0,5.55,z)});
+ const arch=new THREE.Mesh(new THREE.TorusGeometry(2.08,.2,14,48,Math.PI),new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.38,roughness:.28,metalness:.35}));
+ arch.position.y=5.45;arch.rotation.y=Math.PI/2;arch.castShadow=true;frame.add(arch);
+ const portalMat=new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.30,side:THREE.DoubleSide,depthWrite:false});
+ const portal=new THREE.Mesh(new THREE.CircleGeometry(2.02,48),portalMat);
+ portal.position.y=3.15;portal.rotation.y=Math.PI/2;portal.scale.y=1.42;frame.add(portal);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(2.03,.075,12,64),new THREE.MeshStandardMaterial({color:0xfbbf24,emissive:0xf59e0b,emissiveIntensity:.95,metalness:.55,roughness:.2}));
+ ring.position.y=3.15;ring.rotation.y=Math.PI/2;ring.scale.y=1.42;frame.add(ring);
+ animated.push({obj:ring,fn:t=>{ring.rotation.x=t*.55;portalMat.opacity=.24+Math.sin(t*2.6+i)*.09}});
+ for(let k=0;k<22;k++){const a=k/22*Math.PI*2,p=sph(frame,.055,new THREE.MeshBasicMaterial({color:0xfff7cc}),0,3.15+Math.sin(a)*2.85,Math.cos(a)*2.03);animated.push({obj:p,fn:t=>{const aa=a+t*.75;p.position.y=3.15+Math.sin(aa)*2.85;p.position.z=Math.cos(aa)*2.03}})}
+ const lab=labelSprite(side==='east'?(i<8?ERAS[i+1].icon+' '+ERAS[i+1].title:'Finish'):(i>0?ERAS[i-1].icon+' back':'Start'),side==='east'&&i<8?ROOMS[i+1].badge:'');
+ lab.position.set(0,6.55,0);lab.scale.set(3.7,1.08,1);lab.userData={labelKind:'door',room:i,side};frame.add(lab);
  const d={room:i,side,portal,mat:portalMat,worldX:g.position.x+x,z:0};doors.push(d);return d;
 }
 function addRealism(g,i,R){
@@ -258,21 +277,108 @@ function addRealism(g,i,R){
  else if(R.theme==='office'){box(g,3.2,2.05,.14,0xffffff,5.9,2.85,7.18);for(let j=0;j<5;j++)box(g,2.45,.07,.04,[0x2563eb,0xdb2777,0x16a34a,0xf59e0b,0x7c3aed][j],5.9,3.45-j*.32,7.08);chair(g,-2.6,-3.4,2.7);chair(g,2.6,-3.4,-2.7)}
  else{for(let j=0;j<26;j++){const a=j/26*Math.PI*2;sph(g,.055,new THREE.MeshStandardMaterial({color:0xbfdbfe,emissive:0x60a5fa,emissiveIntensity:1.5}),Math.cos(a)*3.1,2.55+Math.sin(a*3)*.55,-4.7+Math.sin(a)*1.15)}floorLamp(g,-8.5,4.2,0xbfdbfe);floorLamp(g,8.5,4.2,0xffd9a0)}
 }
+
+function tree(g,x,z,s=1,leaf=0x2f855a,trunk=0x6b4226){
+ cyl(g,.16*s,.24*s,1.7*s,pbr(woodTex,trunk,.9,.04),x,.85*s,z,14);
+ [[0,2.35,0,1.05],[-.55,1.95,.15,.72],[.55,2.0,-.1,.78],[0,2.85,-.15,.72]].forEach(([dx,y,dz,r])=>{
+  const c=sph(g,r*s,new THREE.MeshStandardMaterial({map:fabricTex,color:leaf,roughness:.96,bumpMap:fabricTex,bumpScale:.06}),x+dx*s,y*s,z+dz*s);c.scale.y=.82});
+}
+function house(g,x,z,w=4.6,h=3.2,wall=0xf3d9b8,roof=0xb45309,ry=0){
+ const q=new THREE.Group();q.position.set(x,0,z);q.rotation.y=ry;g.add(q);
+ box(q,w,h,3.4,pbr(paperTex,wall,.9,.03),0,h/2,0);
+ const r=cone(q,w*.72,1.55,roof,0,h+.72,0);r.rotation.y=Math.PI/4;r.scale.set(1.18,1,.78);
+ box(q,.82,1.65,.12,darkWoodMat,0,.83,1.76);sph(q,.07,brassMat,.28,.85,1.86);
+ [-w*.29,w*.29].forEach(dx=>{box(q,.82,.92,.1,0xffffff,dx,1.85,1.76);box(q,.64,.74,.05,new THREE.MeshStandardMaterial({color:0x9fd8ff,emissive:0x7dd3fc,emissiveIntensity:.35,roughness:.15}),dx,1.85,1.83);box(q,.08,.74,.06,0xffffff,dx,1.85,1.87)});
+ box(q,.55,1.15,.55,brickTex,w*.3,h+1.05,-.55);
+ return q;
+}
+function lampPost(g,x,z,warm=true){
+ cyl(g,.07,.1,3.1,ironMat,x,1.55,z,14);cyl(g,.3,.38,.18,ironMat,x,.09,z,18);
+ sph(g,.27,new THREE.MeshStandardMaterial({color:0xfff7cc,emissive:warm?0xffc978:0x93c5fd,emissiveIntensity:1.8,roughness:.2}),x,3.28,z);
+ cone(g,.48,.42,ironMat,x,3.62,z);
+}
+function cloud(g,x,y,z,s=1,dark=false){
+ const q=new THREE.Group();q.position.set(x,y,z);g.add(q);const m=new THREE.MeshStandardMaterial({color:dark?0x475569:0xffffff,roughness:1,transparent:true,opacity:dark?.94:.9});
+ [[0,0,0,1],[-.85,-.08,.1,.68],[.85,-.05,-.08,.74],[.25,.28,0,.66]].forEach(([dx,dy,dz,r])=>{const o=sph(q,r*s,m,dx*s,dy*s,dz*s);o.scale.y=.48;o.castShadow=false});
+ animated.push({obj:q,fn:t=>{q.position.x=x+Math.sin(t*.12+x)*.7}});return q;
+}
+function column(g,x,z,h=4.6,broken=false){
+ box(g,1.05,.34,1.05,marbleMat,x,.17,z);cyl(g,.36,.44,broken?h*.55:h,pbr(marbleTex,0xe8dcc3,.55,.025),x,(broken?h*.55:h)/2+.3,z,24);
+ if(!broken)box(g,1.0,.34,1.0,marbleMat,x,h+.48,z);
+}
+function addEraLandscape(g,i,R){
+ const E=R.era;
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(GAP+8,42),new THREE.MeshStandardMaterial({map:fabricTex,color:E.ground,roughness:1,bumpMap:fabricTex,bumpScale:.05}));
+ ground.rotation.x=-Math.PI/2;ground.position.y=-.035;ground.receiveShadow=true;g.add(ground);
+ // one continuous timeline road through every era
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(GAP+3,4.7),pbr(stoneTex,E.path,.82,.045));
+ road.rotation.x=-Math.PI/2;road.position.y=.012;road.receiveShadow=true;g.add(road);
+ [-2.48,2.48].forEach(z=>box(g,GAP+3,.13,.18,brassMat,0,.07,z));
+ for(let x=-10;x<=10;x+=2.5){box(g,.09,.035,4.35,0xffffff,x,.045,0).material.transparent=true}
+ // distant hills / skyline silhouettes
+ [-13,-6,2,10].forEach((x,k)=>{const hill=cone(g,5.2+(k%2)*1.4,4.2+(k%3),new THREE.Color(E.ground).multiplyScalar(.72),x,1.7,-17-k);hill.scale.z=.55;hill.castShadow=false});
+ cloud(g,-6.5,8.6,-11,1.25,i===6);cloud(g,5.5,9.4,-12,1.55,i===6);cloud(g,.5,10.2,-14,1.15,i===7||i===8);
+ // roadside nature + lights, varied by era
+ const leaf=[0x3f9d63,0x2f855a,0x8a7a3a,0x4c956c,0x5b8c5a,0x7fb069,0x52796f,0x355070,0x2d6a4f][i];
+ [-8.7,-3.8,3.8,8.7].forEach((x,k)=>{tree(g,x,-7.6,.92+(k%2)*.22,leaf);lampPost(g,x+(k%2?1.1:-1.1),k%2?-3.25:3.25,i<7)});
+ for(let k=0;k<28;k++){const x=-10+((k*37)%20),z=(k%2?1:-1)*(3.4+((k*29)%45)/10);sph(g,.09,[0xffffff,0xfbbf24,0xdb2777,0x93c5fd][k%4],x,.18,z)}
+ // era architecture / unmistakable set dressing
+ if(i===0){
+  house(g,-6.7,-8.6,5,3.5,0xfff1cf,0xb45309);house(g,6.8,-8.8,4.6,3.1,0xfde68a,0x92400e);
+  const tower=new THREE.Group();tower.position.set(0,0,-9.4);g.add(tower);box(tower,2.2,7.2,2.2,pbr(brickTex,0xd9b48f,.9,.04),0,3.6,0);cone(tower,1.85,1.7,0x7c2d12,0,8.05,0).rotation.y=Math.PI/4;
+  const face=cyl(tower,.82,.82,.14,0xffffff,0,5.65,1.16,36);face.rotation.x=Math.PI/2;box(tower,.08,.58,.06,0x111827,0,5.88,1.27);box(tower,.46,.07,.06,0x111827,.18,5.65,1.27);
+  box(g,4.8,2.4,.28,0x2563eb,7.4,1.2,6.7); // school sign wall
+ }else if(i===1){
+  [-7,0,7].forEach((x,k)=>{house(g,x,-9.2,5.2,3.6,[0xfde68a,0xfbcfe8,0xbfdbfe][k],[0x16a34a,0xdc2626,0xf59e0b][k])});
+  for(let k=0;k<18;k++){const drop=cyl(g,.012,.012,.55,new THREE.MeshBasicMaterial({color:0xbfdbfe,transparent:true,opacity:.55}),-8+k,4.8-(k%4)*.55,4.9,6);drop.rotation.z=.18;animated.push({obj:drop,fn:t=>{drop.position.y=4.9-((t*2.2+k*.37)%3.8)}})}
+  person(g,-2.4,4.9,0xdc2626,0x1e293b);person(g,3.1,4.7,0x16a34a,0x334155,0xc68642,0x111827,true);
+ }else if(i===2){
+  [-8,-5.2,-2.4,2.4,5.2,8].forEach((x,k)=>column(g,x,-8.7,4.8,k===1||k===4));
+  box(g,17,.55,1.15,marbleMat,0,5.45,-8.7);box(g,17,.38,.9,pbr(brickTex,0xc7a27a,.9,.04),0,5.9,-8.7);
+  [-6.8,6.8].forEach(x=>{cyl(g,.34,.48,1.15,ironMat,x,.58,5.7,18);const flame=cone(g,.34,1.05,0xf97316,x,1.62,5.7);flame.material=new THREE.MeshStandardMaterial({color:0xf97316,emissive:0xea580c,emissiveIntensity:1.7,transparent:true,opacity:.9});animated.push({obj:flame,fn:t=>{flame.scale.set(1+Math.sin(t*7+x)*.12,1+Math.sin(t*9+x)*.16,1)}})});
+  person(g,-3.4,4.8,0xf8f4ea,0xb45309,0xc68642,0x20130c,true);person(g,3.6,4.9,0x991b1b,0x57534e);
+ }else if(i===3){
+  // arched bridge over a blue river strip + memory photo frames
+  const river=box(g,GAP+4,.06,5.4,new THREE.MeshStandardMaterial({color:0x38bdf8,roughness:.12,metalness:.15,emissive:0x0284c7,emissiveIntensity:.22}),0,.025,7.8);
+  for(let k=0;k<7;k++){const x=-7.5+k*2.5;box(g,2.35,.28,2.5,marbleMat,x,1.05-Math.abs(k-3)*.16,5.2);cyl(g,.11,.13,1.25,brassMat,x,1.72-Math.abs(k-3)*.16,4.15,12)}
+  [-6.8,-2.3,2.3,6.8].forEach((x,k)=>{picture(g,x,3.25,-8.7,2.35,1.65,[0xffffff,0xffe4c7,0xdbeafe,0xdcfce7][k]);const cup=cyl(g,.28,.18,.55,brassMat,x,1.15,6.55,20);sph(g,.12,brassMat,x-.34,1.35,6.55);sph(g,.12,brassMat,x+.34,1.35,6.55)});
+ }else if(i===4){
+  box(g,18,4.9,.55,pbr(brickTex,0xb8c4d4,.85,.04),0,2.45,-9.2);
+  const roof=box(g,18.6,.28,4.8,new THREE.MeshStandardMaterial({color:0x334155,roughness:.45,metalness:.35,transparent:true,opacity:.88}),0,5.35,-7.4);roof.rotation.x=.18;
+  [-7.5,-2.5,2.5,7.5].forEach(x=>cyl(g,.16,.2,5.1,ironMat,x,2.55,-5.7,16));
+  box(g,17,.16,.16,ironMat,0,.18,6.25);box(g,17,.16,.16,ironMat,0,.18,7.35);
+ }else if(i===5){
+  house(g,-6.9,-8.8,5.2,3.7,0xfff1f2,0x9d174d);house(g,6.9,-8.8,5.2,3.7,0xfef3c7,0x92400e);
+  const cal=new THREE.Group();cal.position.set(0,0,-8.7);g.add(cal);box(cal,4.8,3.8,.28,0xffffff,0,2.35,0);box(cal,4.8,.72,.32,0xdb2777,0,3.9,0);
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++)box(cal,.55,.48,.06,(r===1&&c===4)?0xdb2777:0xe2e8f0,-1.75+c*.7,3.05-r*.68,.18);
+  [-5.8,5.8].forEach(x=>{cyl(g,.08,.08,2.7,ironMat,x,1.35,5.8,12);cone(g,1.45,.72,0xdb2777,x,3.05,5.8)});
+ }else if(i===6){
+  box(g,18,5.2,.6,new THREE.MeshStandardMaterial({color:0xbae6fd,roughness:.16,metalness:.25,transparent:true,opacity:.72}),0,2.6,-9.3);
+  [-7,-2.4,2.4,7].forEach(x=>box(g,.28,5.2,.7,ironMat,x,2.6,-9.25));
+  const plane=new THREE.Group();plane.position.set(4.8,4.7,-6.4);plane.rotation.y=-.45;g.add(plane);
+  const body=cyl(plane,.55,.62,5.8,0xf8fafc,0,0,0,24);body.rotation.z=Math.PI/2;sph(plane,.58,0xf8fafc,2.9,0,0);
+  const wing=box(plane,1.15,.12,4.8,0x0284c7,-.25,-.18,0);wing.rotation.x=.08;box(plane,.9,.95,.12,0xea580c,-2.85,.55,0);
+  for(let k=0;k<6;k++)sph(plane,.13,0x0ea5e9,1.7-k*.62,.22,.58);
+  animated.push({obj:plane,fn:t=>{plane.position.y=4.7+Math.sin(t*.9)*.18;plane.rotation.z=Math.sin(t*.7)*.035}});
+ }else if(i===7){
+  [-8,-5,-1.8,1.8,5,8].forEach((x,k)=>{const h=5.5+(k%3)*2.1;box(g,2.5,h,2.2,new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.35,metalness:.45,emissive:0x312e81,emissiveIntensity:.18}),x,h/2,-10.2);
+   for(let r=0;r<5;r++)for(let c=0;c<3;c++)if((r+c+k)%2===0)box(g,.34,.42,.06,new THREE.MeshBasicMaterial({color:0xfde68a}),x-.65+c*.65,1.2+r*1.05,-9.05)});
+  const moon=sph(g,.85,new THREE.MeshBasicMaterial({color:0xfef9c3}),7.8,8.6,-13);moon.castShadow=false;
+  for(let k=0;k<42;k++)sph(g,.045,new THREE.MeshBasicMaterial({color:0xffffff}),-10+((k*53)%20),6.4+((k*29)%38)/10,-13.5).castShadow=false;
+ }else{
+  const dome=sph(g,4.4,new THREE.MeshStandardMaterial({color:0x334155,roughness:.28,metalness:.55,transparent:true,opacity:.92}),0,4.15,-9.3);dome.scale.y=.62;
+  cyl(g,3.4,3.8,3.4,pbr(stoneTex,0x475569,.65,.03),0,1.7,-9.3,36);
+  const scope=cyl(g,.34,.48,4.6,brassMat,2.4,5.7,-8.4,24);scope.rotation.z=-.72;scope.rotation.x=.18;
+  [-7.8,-4.2,4.2,7.8].forEach((x,k)=>{const mini=new THREE.Mesh(new THREE.TorusGeometry(1.05,.09,10,40),new THREE.MeshStandardMaterial({color:[0x2563eb,0x16a34a,0xb45309,0x9333ea][k],emissive:[0x2563eb,0x16a34a,0xb45309,0x9333ea][k],emissiveIntensity:.75}));mini.position.set(x,2.35,-7.6);g.add(mini);animated.push({obj:mini,fn:t=>mini.rotation.z=t*(.45+k*.12)})});
+  for(let k=0;k<55;k++)sph(g,.05,new THREE.MeshBasicMaterial({color:0xffffff}),-11+((k*47)%22),5.8+((k*31)%45)/10,-13.8).castShadow=false;
+ }
+}
 function buildRoom(i){
  const R=ROOMS[i],g=new THREE.Group();g.position.x=i*GAP;scene.add(g);roomGroups.push(g);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W,ROOM_D),pbr(FLOOR_TEX[R.theme]||floorTex,new THREE.Color(R.floor).lerp(new THREE.Color(0xffffff),.42),R.theme==='museum'||R.theme==='control'?.34:.62,.028));
- floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);
- const wallMat=pbr(WALL_TEX[R.theme]||wallTex,new THREE.Color(R.wall).lerp(new THREE.Color(0xffffff),R.theme==='control'?.28:.18),.88,.035);
- box(g,ROOM_W,5.6,.35,wallMat,0,2.8,-ROOM_D/2);box(g,ROOM_W,1.05,.35,wallMat,0,.52,ROOM_D/2); // dollhouse south wall: camera can see in
- box(g,.35,5.6,ROOM_D,wallMat,-ROOM_W/2,2.8,0);box(g,.35,5.6,ROOM_D,wallMat,ROOM_W/2,2.8,0);
- box(g,ROOM_W,.28,.5,0x6b4a2f,0,5.45,-ROOM_D/2+.25);box(g,ROOM_W,.28,.5,0x6b4a2f,0,5.45,ROOM_D/2-.25);
- const rug=cyl(g,2.5,2.5,.05,R.accent,0,.035,0,48);rug.material.transparent=true;rug.material.opacity=.32;
- const title=labelSprite(`${i+1}. ${R.title}`,R.sub);title.position.set(0,4.65,-ROOM_D/2+.75);title.userData={labelKind:'title',room:i};g.add(title);
- windowUnit(g,-6.8,3.15,-ROOM_D/2+.25);windowUnit(g,6.8,3.15,-ROOM_D/2+.25);
- // ceiling beams + lamps
- // open ceiling for clear school-browser view
- [-5,5].forEach(x=>{sph(g,.34,new THREE.MeshStandardMaterial({color:0xfff7cc,emissive:0xffd166,emissiveIntensity:1.4}),x,4.45,0);if(x===5){const p=new THREE.PointLight(i%2?0xcfe4ff:0xffd9a0,16,15,1.85);p.position.set(0,4.3,0);g.add(p)}});
- addDoor(g,i,'west');addDoor(g,i,'east');addRealism(g,i,R);
+ addEraLandscape(g,i,R);
+ const title=labelSprite(`${R.icon} ${R.title}`,R.sub);title.position.set(0,6.9,-7.8);title.userData={labelKind:'title',room:i};g.add(title);
+ const p=new THREE.PointLight(i%2?0xcfe4ff:0xffd9a0,15,17,1.8);p.position.set(0,4.6,1.5);g.add(p);
+ addDoor(g,i,'west');addDoor(g,i,'east');
  // theme props
  if(R.theme==='home'){
    box(g,3.4,.65,1.7,0xffffff,6.2,.48,-4.8);box(g,3.4,.28,1.7,0x60a5fa,6.2,.9,-4.8);box(g,.9,.25,1.1,0xffffff,4.9,1.08,-4.8);box(g,.25,1.7,1.7,0x7c4a2d,7.95,1.05,-4.8);
@@ -395,9 +501,9 @@ function updateMissionUI(){
  $('btnQuestion').textContent=state.quizDone.has(i)?'❓ Question ✓':'❓ Question';
  $('btnPrevRoom').disabled=i===0;
  $('btnNextRoom').disabled=!(i<8&&isUnlocked(i+1));
- $('btnNextRoom').textContent=i<8?`Next room →`:'Finish ✓';
+ $('btnNextRoom').textContent=i<8?`Next era →`:'Finish ✓';
  $('pNextRoom').classList.toggle('hidden',!state.done.has(i));
- $('pNextRoom').textContent=i<8?'Go to next room →':'Finish ✓ Time Master!';
+ $('pNextRoom').textContent=i<8?'Walk to next era →':'Finish ✓ Time Master!';
  const prompt=$('prompt');
  if(state.mode==='play'){
   prompt.classList.remove('hidden');
@@ -405,11 +511,11 @@ function updateMissionUI(){
    step==='rule'?'👉 Step 1: tap 📖 Rule':
    step==='object'?`👉 Step 2: go to the glowing ${objectName(i)} and drag it to the ring`:
    step==='question'?'👉 Step 3: tap ❓ Question':
-   i<8?'🎉 Room complete! Tap “Go to next room →”':'🏆 All rooms complete!';
+   i<8?'🎉 Room complete! Tap “Walk to next era →”':'🏆 All rooms complete!';
  }
  if(state.mode!=='play')showBigAction(null);
  else if(step==='question'&&$('panel').classList.contains('hidden'))showBigAction('❓ Now answer the question',()=>openQuestion());
- else if(step==='next'&&i<8)showBigAction('Go to next room →',()=>goNextRoom());
+ else if(step==='next'&&i<8)showBigAction('Walk to next era →',()=>goNextRoom());
  else showBigAction(null);
  updateBeaconAndLabels();
 }
@@ -445,8 +551,8 @@ function goToObject(){
  // Wide, centred view: BOTH the glowing object (left) and its ring (right) are visible.
  player.position.set(roomCenter(i),0,3.1);state.playerPos.copy(player.position);
  state.angle=Math.PI;player.rotation.y=state.angle;
- camYaw=0;camPitch=.34;camDist=10;
- camera.position.set(roomCenter(i),4.9,7);camera.lookAt(roomCenter(i),2.2,-1.5);
+ camYaw=0;camPitch=.46;camDist=11.5;
+ camera.position.set(roomCenter(i),6.2,10.8);camera.lookAt(roomCenter(i),1.4,-2.2);
  updateMissionUI();
  toast(`🎯 Drag the glowing ${objectName(i)} to the glowing ring.`,4200);
 }
@@ -456,7 +562,7 @@ function changeRoom(i,side='west'){
  requestAnimationFrame(()=>fade.classList.add('show'));
  setTimeout(()=>{
   setPlayerInRoom(i,side);$('panel').classList.add('hidden');updateMissionUI();
-  toast(`Room ${i+1} of 9 · ${ROOMS[i].badge}. Step 1: tap 📖 Rule.`,4200);
+  toast(`Era ${i+1} of 9 · ${ROOMS[i].badge}. Step 1: tap 📖 Rule.`,4200);
   fade.classList.remove('show');setTimeout(()=>fade.classList.add('hidden'),320);
  },300);
 }
@@ -468,34 +574,46 @@ function goNextRoom(){
 }
 function goPrevRoom(){if(state.room>0)changeRoom(state.room-1,'east')}
 function toast(msg,ms=3200){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hidden'),ms);$('sr').textContent=msg}
+
+const targetSky=new THREE.Color(ERAS[0].sky),targetFog=new THREE.Color(ERAS[0].fog),targetSun=new THREE.Color(ERAS[0].sun);
+let eraTitleTimer=null;
+function applyEraAtmosphere(i,showTitle=false){
+ const E=ERAS[i];targetSky.set(E.sky);targetFog.set(E.fog);targetSun.set(E.sun);sun.intensity=E.sunI;scene.background.copy(targetSky);scene.fog.color.copy(targetFog);sun.color.copy(targetSun);
+ hemi.intensity=i>=7?.72:1.18;
+ if(showTitle&&state.mode==='play'){
+  $('eraIcon').textContent=E.icon;$('eraName').textContent=E.title;$('eraSub').textContent=E.place;
+  const el=$('eraTitle');el.classList.remove('hidden');requestAnimationFrame(()=>el.classList.add('show'));
+  clearTimeout(eraTitleTimer);eraTitleTimer=setTimeout(()=>{el.classList.remove('show');setTimeout(()=>el.classList.add('hidden'),480)},2600);
+ }
+}
 function roomCenter(i){return i*GAP}
-function setPlayerInRoom(i,side='west'){state.room=i;player.position.set(roomCenter(i)+(side==='west'?-7.6:7.6),0,0);state.playerPos.copy(player.position);state.angle=side==='west'?Math.PI/2:-Math.PI/2;player.rotation.y=state.angle;camYaw=.55;camPitch=.18;camDist=6.4;camera.position.set(player.position.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,1.55+Math.sin(camPitch)*camDist,player.position.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);camera.position.x=THREE.MathUtils.clamp(camera.position.x,roomCenter(i)-9.3,roomCenter(i)+9.3);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-7,7);camera.lookAt(player.position.x,2.85,player.position.z);updateHUD();updatePanel()}
+function setPlayerInRoom(i,side='west'){state.room=i;applyEraAtmosphere(i,state.mode==='play');player.position.set(roomCenter(i)+(side==='west'?-6.3:6.3),0,.8);state.playerPos.copy(player.position);state.angle=side==='west'?Math.PI/2:-Math.PI/2;player.rotation.y=state.angle;camYaw=.82;camPitch=.22;camDist=7.4;camera.position.set(player.position.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,1.55+Math.sin(camPitch)*camDist,player.position.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);camera.position.x=THREE.MathUtils.clamp(camera.position.x,roomCenter(i)-11,roomCenter(i)+11);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-10.5,10.5);camera.lookAt(player.position.x,2.85,player.position.z);updateHUD();updatePanel()}
 function isUnlocked(i){return i<=state.unlocked}
 function completeRoom(i){
  if(state.objectDone.has(i)&&state.quizDone.has(i)&&!state.done.has(i)){
   state.done.add(i);state.unlocked=Math.max(state.unlocked,Math.min(8,i+1));
-  state.readDone.add(i);toast(i<8?`🎉 Badge earned: ${ROOMS[i].badge}. Tap “Go to next room →”`:'🏆 Time Master! You completed all grammar rooms!',5200);
+  state.readDone.add(i);toast(i<8?`🎉 Badge earned: ${ROOMS[i].badge}. Tap “Walk to next era →”`:'🏆 Time Master! You completed all grammar rooms!',5200);
  }
  updateHUD();updatePanel();updateDoors();
 }
 function updateDoors(){
  doors.forEach(d=>{
   const open=d.side==='west'?d.room>0:(d.room<8&&state.done.has(d.room));
-  d.mat.color.set(open?0x22c55e:0x7c3aed);d.mat.emissive.set(open?0x16a34a:0x7c3aed);d.mat.opacity=open?.96:.72;
+  d.mat.color.set(open?0x86efac:0xa78bfa);d.mat.opacity=open?.20:.34;
  });
 }
 function updateHUD(){
- const R=ROOMS[state.room];$('roomTitle').textContent=`Room ${state.room+1} of 9 · ${R.title}`;$('roomSub').textContent=R.sub;
+ const R=ROOMS[state.room];$('roomTitle').textContent=`${R.icon} Era ${state.room+1} of 9 · ${R.title}`;$('roomSub').textContent=R.sub;
  $('progress').textContent=`Badges ${state.done.size}/9`;
  $('gLabel').textContent=`Room ${state.room+1} of 9 · ${R.badge}`;
  const map=$('map');map.innerHTML='';
- ROOMS.forEach((r,i)=>{const b=document.createElement('button');b.textContent=state.done.has(i)?'✓':i+1;b.title=`Room ${i+1}: ${r.badge}`;b.className=(i===state.room?'current ':'')+(state.done.has(i)?'done ':'')+(!isUnlocked(i)?'locked':'');
-  b.onclick=()=>{if(isUnlocked(i)){setPlayerInRoom(i);toast(`Room ${i+1}: ${r.title}`)}else toast(`🔒 Complete Room ${i} first.`)};map.appendChild(b)});
+ ROOMS.forEach((r,i)=>{const b=document.createElement('button');b.textContent=state.done.has(i)?'✓':r.icon;b.title=`Era ${i+1}: ${r.title} — ${r.badge}`;b.setAttribute('aria-label',b.title);b.className=(i===state.room?'current ':'')+(state.done.has(i)?'done ':'')+(!isUnlocked(i)?'locked':'');
+  b.onclick=()=>{if(isUnlocked(i)){setPlayerInRoom(i);toast(`Era ${i+1}: ${r.title}`)}else toast(`🔒 Complete Era ${i} first.`)};map.appendChild(b)});
  updateMissionUI();
 }
 function updatePanel(){
  const i=state.room,R=ROOMS[i];
- $('pEyebrow').textContent=`ROOM ${i+1} · ${R.badge.toUpperCase()}`;$('pTitle').textContent=R.title;
+ $('pEyebrow').textContent=`ERA ${i+1} · ${R.icon} ${R.badge.toUpperCase()}`;$('pTitle').textContent=R.title;
  $('pTimeline').innerHTML=`<span>past</span><span class="line"></span><span class="dot"></span><span>${R.timeline}</span><span class="line"></span><span>future</span>`;
  $('pRule').textContent=R.rule;$('pExamples').innerHTML=R.examples.map(e=>`<li>${e}</li>`).join('');
  $('pSignals').innerHTML=R.signals.map(s=>`<span>${s}</span>`).join('');$('pMistake').textContent=R.mistake;
@@ -538,7 +656,7 @@ function build2d(){
  const wrap=$('cards2d');wrap.innerHTML='';
  ROOMS.forEach((R,i)=>{
   const card=document.createElement('article');card.className='card2d';
-  card.innerHTML=`<p class="eyebrow">ROOM ${i+1} · ${R.badge.toUpperCase()}</p><h3>${R.title}</h3><p><strong>${R.sub}</strong></p><p>${R.rule}</p><ul>${R.examples.map(e=>`<li>${e}</li>`).join('')}</ul><p>${R.signals.map(s=>`<span class="chips"><span>${s}</span></span>`).join(' ')}</p><p><strong>Watch out!</strong> ${R.mistake}</p><p><strong>Reading:</strong> ${R.read.join(' ')}</p><p><strong>Mission:</strong> ${R.mission}</p>`;
+  card.innerHTML=`<p class="eyebrow">ERA ${i+1} · ${R.icon} ${R.badge.toUpperCase()}</p><h3>${R.title}</h3><p><strong>${R.sub}</strong></p><p>${R.rule}</p><ul>${R.examples.map(e=>`<li>${e}</li>`).join('')}</ul><p>${R.signals.map(s=>`<span class="chips"><span>${s}</span></span>`).join(' ')}</p><p><strong>Watch out!</strong> ${R.mistake}</p><p><strong>Reading:</strong> ${R.read.join(' ')}</p><p><strong>Mission:</strong> ${R.mission}</p>`;
   const objBtn=document.createElement('button');objBtn.textContent=state.objectDone.has(i)?`✓ ${R.object} placed`:`Place the ${R.object}`;
   objBtn.onclick=()=>{state.objectDone.add(i);objBtn.textContent=`✓ ${R.object} placed`;completeRoom(i);build2d()};card.appendChild(objBtn);
   const q=document.createElement('p');q.innerHTML=`<strong>Quiz:</strong> ${R.quiz.q}`;card.appendChild(q);
@@ -576,7 +694,7 @@ canvas.addEventListener('pointerdown',e=>{if(state.mode!=='play')return;const hi
  else{camDrag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}});
 canvas.addEventListener('pointermove',e=>{
  if(dragging){pointer.x=(e.clientX/innerWidth)*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(pointer,camera);const p=new THREE.Vector3();
-  if(ray.ray.intersectPlane(floorPlane,p)){const cx=roomCenter(state.room);dragging.position.x=THREE.MathUtils.clamp(p.x-cx,-8.8,8.8);dragging.position.z=THREE.MathUtils.clamp(p.z,-6.4,6.4);dragging.position.y=.25}}
+  if(ray.ray.intersectPlane(floorPlane,p)){const cx=roomCenter(state.room);dragging.position.x=THREE.MathUtils.clamp(p.x-cx,-8.8,8.8);dragging.position.z=THREE.MathUtils.clamp(p.z,-8.2,8.2);dragging.position.y=.25}}
  else if(camDrag&&e.pointerId===camDrag.id){camYaw-=(e.clientX-camDrag.x)*.006;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-camDrag.y)*.004,.12,1.05);camDrag.x=e.clientX;camDrag.y=e.clientY}});
 function endPointer(e){
  if(dragging){const i=dragging.userData.room,t=targets[i],wp=new THREE.Vector3();dragging.getWorldPosition(wp);
@@ -591,12 +709,12 @@ canvas.addEventListener('wheel',e=>{camDist=THREE.MathUtils.clamp(camDist+e.delt
 function tryDoors(){
  const cx=roomCenter(state.room),lx=player.position.x-cx;
  if(lx>8.55&&Math.abs(player.position.z)<1.35){
-  if(state.room<8&&state.done.has(state.room)){setPlayerInRoom(state.room+1);toast(`Room ${state.room+1}: ${ROOMS[state.room].title} — ${ROOMS[state.room].badge}`)}
-  else if(state.room===8){player.position.x=cx+8.4;toast('🏆 Time Master room complete!')}
+  if(state.room<8&&state.done.has(state.room)){setPlayerInRoom(state.room+1);toast(`Era ${state.room+1}: ${ROOMS[state.room].title} — ${ROOMS[state.room].badge}`)}
+  else if(state.room===8){player.position.x=cx+8.4;toast('🏆 Time Observatory complete!')}
   else{player.position.x=cx+8.4;toast('🔒 Locked. First tap 🎯 Object, then ❓ Question.')}
  }
  if(lx<-8.55&&Math.abs(player.position.z)<1.35){
-  if(state.room>0){setPlayerInRoom(state.room-1,'east');toast(`Back to Room ${state.room+1}: ${ROOMS[state.room].title}`)}
+  if(state.room>0){setPlayerInRoom(state.room-1,'east');toast(`Back to Era ${state.room+1}: ${ROOMS[state.room].title}`)}
   else player.position.x=cx-8.4;
  }
 }
@@ -621,7 +739,7 @@ function animate(){
   state.angle+=diff*Math.min(1,dt*10);player.rotation.y=state.angle;walkPhase+=dt*9*mag;
   const cx=roomCenter(state.room);
   player.position.x=THREE.MathUtils.clamp(player.position.x,cx-9.15,cx+9.15);
-  player.position.z=THREE.MathUtils.clamp(player.position.z,-6.55,6.55);
+  player.position.z=THREE.MathUtils.clamp(player.position.z,-8.4,8.4);
     doorCooldown-=dt;if(doorCooldown<=0){tryDoors();doorCooldown=.45}
  }else walkPhase*=.9;
  player.position.y=Math.abs(Math.sin(walkPhase))*.07;
@@ -634,11 +752,11 @@ function animate(){
   player.position.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
  // keep camera inside current room for a clear view
  const cx=roomCenter(state.room);
- desired.x=THREE.MathUtils.clamp(desired.x,cx-9.3,cx+9.3);desired.z=THREE.MathUtils.clamp(desired.z,-7,7);desired.y=THREE.MathUtils.clamp(desired.y,1.8,5.2);
- camera.position.lerp(desired,state.mode==='play'?.12:1);camera.lookAt(target);
+ desired.x=THREE.MathUtils.clamp(desired.x,cx-11.5,cx+11.5);desired.z=THREE.MathUtils.clamp(desired.z,-11,11);desired.y=THREE.MathUtils.clamp(desired.y,1.8,7.5);
+ camera.position.lerp(desired,state.mode==='play'?.22:1);camera.lookAt(target);
  sun.position.set(player.position.x+8,14,6);sun.target.position.copy(player.position);
  if(beacon.visible){const t=performance.now()/1000;beaconArrow.position.y=2.65+Math.sin(t*3.2)*.18;beaconArrow.rotation.y=t*1.6;const bs=1+Math.sin(t*3.2)*.1;beaconRing.scale.set(bs,bs,1);beaconBeam.material.opacity=.27+Math.sin(t*3.2)*.09}
- renderer.render(scene,camera);
+ scene.background.lerp(targetSky,.045);scene.fog.color.lerp(targetFog,.045);sun.color.lerp(targetSun,.045);renderer.render(scene,camera);
 }
 // initial view + deep links
 setPlayerInRoom(0);player.position.set(-7.6,0,0);camera.position.set(-13,6,9);camera.lookAt(0,1.6,0);

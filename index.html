@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time Travel Grammar Rooms</title>
+<meta name="description" content="Explore English verb tenses in a 3D time-travel escape room for B1 learners.">
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{"imports":{"three":"./assets/lib/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="scene" aria-label="3D time travel grammar rooms"></canvas>
+<section id="start" class="overlay">
+  <div class="start-card">
+    <p class="eyebrow">ENGLISH B1 · TIME-TRAVEL ESCAPE ROOM</p>
+    <h1>Time Travel<br>Grammar Rooms</h1>
+    <p class="lead">Travel through nine rooms. Read, move objects, solve gentle puzzles and unlock the next door. No timer — just explore and learn.</p>
+    <div class="tense-strip"><span>Present Simple</span><span>Present Continuous</span><span>Past Simple</span><span>Present Perfect</span><span>Future Forms</span></div>
+    <div class="start-actions">
+      <button id="btnExplore" class="primary">▶ Start exploring</button>
+      <button id="btnGuided">Guided tour</button>
+      <button id="btn2d">2D accessible path</button>
+    </div>
+    <p class="help">Move with the <strong>joystick</strong> (bottom left). Drag the screen to look around. Drag glowing objects to their rings.</p>
+  </div>
+</section>
+<header id="hud" class="hidden">
+  <div class="hud-left"><strong id="roomTitle">Room 1</strong><span id="roomSub">Present Simple</span></div>
+  <div id="map" aria-label="Room map"></div>
+  <div class="hud-right"><span id="progress">Badges 0/9</span><button id="btnPanel">📖 Learn</button><button id="btnHint">💡 Hint</button><button id="btnHome">Home</button></div>
+</header>
+<div id="prompt" class="hidden" role="status" aria-live="polite"></div>
+<div id="toast" class="hidden" role="status" aria-live="polite"></div>
+<div id="joystick" class="hidden" tabindex="0" role="application" aria-label="Movement joystick. Drag in any direction to walk; release to stop.">
+  <div id="joyBase"><div id="joyKnob"></div></div><span>Move</span>
+</div>
+<nav id="guidedBar" class="hidden" aria-label="Guided tour controls">
+  <button id="gPrev">← Prev room</button><span id="gLabel">Room 1 of 9</span><button id="gPause">Pause</button><button id="gNext">Next room →</button><button id="gExit">Exit tour</button>
+</nav>
+<aside id="panel" class="hidden" aria-label="Grammar panel">
+  <button id="panelClose" aria-label="Close panel">×</button>
+  <p id="pEyebrow" class="eyebrow"></p><h2 id="pTitle"></h2>
+  <div id="pTimeline" class="timeline" aria-label="Timeline"></div>
+  <p id="pRule" class="rule"></p>
+  <h3>Examples</h3><ul id="pExamples"></ul>
+  <h3>Signal words</h3><p id="pSignals" class="chips"></p>
+  <div class="mistake"><strong>Watch out!</strong><span id="pMistake"></span></div>
+  <div class="mission"><strong>🔐 Door mission</strong><p id="pMission"></p><p id="pMissionState"></p></div>
+  <h3>Mini-quiz</h3><p id="pQuizQ"></p><div id="pQuizOpts" class="quiz"></div>
+  <p id="pFeedback" aria-live="polite"></p>
+  <button id="pRead" class="primary wide">Read the room text</button>
+</aside>
+<section id="reader" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+  <div class="reader-card"><button id="readerClose" aria-label="Close reading text">×</button>
+  <p class="eyebrow">READING · B1</p><h2 id="readerTitle"></h2><div id="readerBody"></div></div>
+</section>
+<section id="path2d" class="hidden" aria-label="2D accessible path">
+  <header><div><p class="eyebrow">ACCESSIBLE PATH</p><h2>All grammar rooms in 2D</h2></div><button id="close2d">Back to 3D</button></header>
+  <div id="cards2d"></div>
+</section>
+<div id="sr" class="sr-only" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
